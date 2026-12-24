@@ -7,6 +7,7 @@ import { PlayerControls } from './player/controls';
 import { buildIslanders } from './npc/islanders';
 import { Quest } from './npc/quest';
 import { hud } from './ui/hud';
+import { initTouchControls } from './ui/touch';
 
 /* ---------- 渲染器 / 场景 / 相机 ---------- */
 const app = document.getElementById('app')!;
@@ -57,6 +58,7 @@ const quest = new Quest({
   onComplete: () => sky.setFogRelief(0.55), // 3 封信送到 → 雾散一点（呼应设定）
 });
 controls.onE = () => quest.pressE();
+initTouchControls(controls); // 移动端摇杆+交互按钮（桌面自动不显示）
 
 /* ---------- 游戏状态 ---------- */
 let started = false;
