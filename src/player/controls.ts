@@ -65,6 +65,14 @@ export class PlayerControls {
     this.onE?.();
   }
 
+  /** 移动端虚拟摇杆注入：x 右正、y 前正，均为 -1..1 模拟量 */
+  private touchX = 0;
+  private touchY = 0;
+  setTouchMove(x: number, y: number): void {
+    this.touchX = x;
+    this.touchY = y;
+  }
+
   /** 截图/测试用：直接摆放猫 */
   setSpawn(x: number, z: number, yaw: number, camYaw: number): void {
     this.position.set(x, islandHeight(x, z), z);
@@ -100,6 +108,8 @@ export class PlayerControls {
       if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) iz -= 1;
       if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) ix -= 1;
       if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) ix += 1;
+      ix += this.touchX;
+      iz += this.touchY;
     }
 
     // 视线前向 F 与右向 R（由相机方位决定）
@@ -114,10 +124,12 @@ export class PlayerControls {
       moving = true;
       const nx = mx / len;
       const nz = mz / len;
+      // 模拟量速度：摇杆推多少走多快，键盘恒为全速
+      const speed = WALK_SPEED * Math.min(1, len);
       // 轴分离移动 → 沿障碍滑动
-      const stepX = this.position.x + nx * WALK_SPEED * dt;
+      const stepX = this.position.x + nx * speed * dt;
       if (!this.blocked(stepX, this.position.z)) this.position.x = stepX;
-      const stepZ = this.position.z + nz * WALK_SPEED * dt;
+      const stepZ = this.position.z + nz * speed * dt;
       if (!this.blocked(this.position.x, stepZ)) this.position.z = stepZ;
       // 平滑转身
       let d = Math.atan2(nx, nz) - this.yaw;
