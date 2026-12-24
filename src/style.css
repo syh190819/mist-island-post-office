@@ -1,0 +1,173 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #22303c;
+}
+body {
+  font-family: system-ui, 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  color: #f3ead8;
+}
+#app,
+#app canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.hidden {
+  display: none !important;
+}
+
+/* ---------- 开始界面 ---------- */
+#start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(24, 34, 44, 0.92), rgba(51, 86, 107, 0.86));
+}
+#start-screen h1 {
+  font-size: 46px;
+  letter-spacing: 12px;
+  margin: 0;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+}
+#start-screen .subtitle {
+  color: #8fa3b0;
+  letter-spacing: 4px;
+  font-size: 13px;
+  margin: 0;
+}
+#start-screen .story {
+  color: #e3d2a8;
+  line-height: 1.9;
+  margin: 10px 0 14px;
+}
+#btn-start {
+  font: inherit;
+  font-size: 19px;
+  letter-spacing: 6px;
+  padding: 12px 48px;
+  color: #f3ead8;
+  background: #2e7d5b;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(46, 125, 91, 0.5);
+}
+#btn-start:hover {
+  background: #36926a;
+}
+#start-screen .controls {
+  color: #b9c6ce;
+  font-size: 13px;
+  margin-top: 20px;
+}
+
+/* ---------- HUD ---------- */
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+#hud-title {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+#hud-hint {
+  position: absolute;
+  top: 42px;
+  left: 18px;
+  font-size: 12px;
+  color: #d7dde2;
+  opacity: 0.85;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+#hud-progress {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  font-size: 15px;
+  color: #ffc46b;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+#hud-objective {
+  position: absolute;
+  top: 42px;
+  right: 18px;
+  max-width: 46vw;
+  padding: 6px 12px;
+  font-size: 13px;
+  text-align: right;
+  background: rgba(51, 86, 107, 0.55);
+  border-radius: 8px;
+}
+#prompt {
+  position: absolute;
+  bottom: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  padding: 8px 22px;
+  background: rgba(46, 125, 91, 0.88);
+  border-radius: 999px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+#toast {
+  position: absolute;
+  bottom: 20vh;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 540px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.8;
+  padding: 12px 24px;
+  background: rgba(24, 34, 44, 0.85);
+  border: 1px solid rgba(243, 234, 216, 0.28);
+  border-radius: 12px;
+}
+
+/* ---------- 完成提示 ---------- */
+#complete-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(24, 34, 44, 0.25), rgba(24, 34, 44, 0.7));
+}
+#complete-screen h2 {
+  font-size: 34px;
+  letter-spacing: 8px;
+  color: #ffc46b;
+  margin: 0 0 12px;
+}
+#complete-screen p {
+  margin: 4px 0;
+}
+#complete-screen .sub {
+  color: #b9c6ce;
+  font-size: 13px;
+}
