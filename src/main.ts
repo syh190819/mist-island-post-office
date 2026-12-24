@@ -5,7 +5,7 @@ import { buildSky } from './world/sky';
 import { buildCat } from './player/cat';
 import { PlayerControls } from './player/controls';
 import { buildIslanders } from './npc/islanders';
-import { Quest } from './game/quest';
+import { Quest } from './npc/quest';
 import { hud } from './ui/hud';
 
 /* ---------- 渲染器 / 场景 / 相机 ---------- */
