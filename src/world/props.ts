@@ -178,10 +178,13 @@ export function buildProps(): WorldProps {
       );
       sign.position.set(0, houses[0].h - 0.45, houses[0].d / 2 + 0.08);
       hg.add(sign);
+      // 门廊暖灯：挂在门楣高度（y 2.0 局部 = 世界约 3.0m，门顶 2.04 处）。
+      // 强度 3.0cd：黄昏/夜里能照亮门前 2m 内的猫近景（0.75 高的猫在 2.2m 落差下
+      // 侧照度随水平距离快速衰减，1.6cd 时猫只剩 lum≈45 看不清绿围巾）。
       const porch = new THREE.PointLight(PALETTE.warmYellow, 0, 12, 1.6);
-      porch.position.set(0, 2.7, houses[0].d / 2 + 1.2);
+      porch.position.set(0, 2.0, houses[0].d / 2 + 1.2);
       hg.add(porch);
-      nightLights.push({ light: porch, base: 1.6 });
+      nightLights.push({ light: porch, base: 3.0 });
     }
   }
 

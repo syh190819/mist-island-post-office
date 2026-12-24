@@ -86,11 +86,15 @@ if (shot === 'day' || shot === 'dusk') {
     camera.position.set(30, 17, 34);
     camera.lookAt(0, 1.0, -2);
   } else {
+    // 黄昏近景：猫站在邮局门廊光池里（门廊灯 y2.7 距猫 1.3m，正对镜头、绿围巾可读），
+    // 距邮筒 2.28m<2.6 → 底部「按 E 领取信件」提示在位；邮筒+光柱居右、招牌/灯塔入画。
+    // 机位经网格搜索（.tmp-search-v2.mjs）：相机与门廊灯在猫同侧 ±60° 内 → 拍到受光面；
+    // 视野走廊无近树遮挡（旧机位被 (-3.6,11.2) 阔叶树挡 40%）
     hour = 19.1;
-    controls.setSpawn(1.6, 10.2, 2.6, 0);
+    controls.setSpawn(0.4, 5.9, -0.67, 0);
     controls.cinematic = true;
-    camera.position.set(-4.8, 2.9, 13.4);
-    camera.lookAt(0.6, 1.7, 3.6);
+    camera.position.set(-2.0, 1.6, 8.9);
+    camera.lookAt(0.75, 2.0, 6.0);
   }
 }
 
