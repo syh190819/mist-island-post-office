@@ -72,11 +72,11 @@ document.getElementById('btn-start')!.addEventListener('click', () => {
   hud.showHud();
 });
 
-/* ---------- ?shot=day / ?shot=dusk 复现截图机位 ----------
+/* ---------- ?shot=day / ?shot=dusk / ?shot=night 复现截图机位 ----------
  *  跳过开始界面、固定时间与机位；不影响正常游玩。 */
 const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
-if (shot === 'day' || shot === 'dusk') {
+if (shot === 'day' || shot === 'dusk' || shot === 'night') {
   started = true;
   timeFrozen = true;
   hud.hideStart();
@@ -85,18 +85,24 @@ if (shot === 'day' || shot === 'dusk') {
     hour = 11.3;
     controls.setSpawn(0.8, 15.5, Math.PI, 0);
     controls.cinematic = true;
-    camera.position.set(30, 17, 34);
-    camera.lookAt(0, 1.0, -2);
-  } else {
+    camera.position.set(25, 16, 29);
+    camera.lookAt(0, 1.2, 0);
+  } else if (shot === 'dusk') {
     // 黄昏近景：猫站在邮局门廊光池里（门廊灯 y2.7 距猫 1.3m，正对镜头、绿围巾可读），
     // 距邮筒 2.28m<2.6 → 底部「按 E 领取信件」提示在位；邮筒+光柱居右、招牌/灯塔入画。
     // 机位经网格搜索（.tmp-search-v2.mjs）：相机与门廊灯在猫同侧 ±60° 内 → 拍到受光面；
     // 视野走廊无近树遮挡（旧机位被 (-3.6,11.2) 阔叶树挡 40%）
-    hour = 19.1;
+    hour = 18.55;
     controls.setSpawn(0.4, 5.9, -0.67, 0);
     controls.cinematic = true;
-    camera.position.set(-2.0, 1.6, 8.9);
-    camera.lookAt(0.75, 2.0, 6.0);
+    camera.position.set(-2.8, 2.2, 10.4);
+    camera.lookAt(0.65, 1.85, 5.8);
+  } else {
+    hour = 22.1;
+    controls.setSpawn(0.4, 5.9, -0.67, 0);
+    controls.cinematic = true;
+    camera.position.set(25, 15, 29);
+    camera.lookAt(0, 3.0, -2);
   }
 }
 
