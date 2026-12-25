@@ -139,31 +139,89 @@ export function buildIslanders(): Islanders {
     list.push({ def, group: g, pos: new THREE.Vector3(def.x, y, def.z) });
   }
 
-  // 绿色光柱标记（任务指引）
+  // 柔和目标光柱：暖黄→邮局绿渐变 + 边缘羽化/上下渐隐，替代高亮加色硬边圆柱
+  const makeMarkerMat = (opacity: number) => new THREE.ShaderMaterial({
+    uniforms: {
+      uWarm: { value: new THREE.Color(PALETTE.warmYellow) },
+      uGreen: { value: new THREE.Color(PALETTE.postGreen) },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+      varying float vAlong;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorldPos = world.xyz;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vAlong = uv.y;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uWarm;
+      uniform vec3 uGreen;
+      uniform float uOpacity;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+      varying float vAlong;
+      void main() {
+        float facing = abs(dot(normalize(vWorldNormal), normalize(cameraPosition - vWorldPos)));
+        float feather = smoothstep(0.0, 0.65, facing);
+        float endFade = smoothstep(0.0, 0.08, vAlong) * (1.0 - smoothstep(0.62, 1.0, vAlong));
+        vec3 col = mix(uGreen, uWarm, smoothstep(0.0, 0.55, vAlong));
+        gl_FragColor = vec4(col, uOpacity * feather * endFade);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+  });
   const marker = new THREE.Group();
   const pillar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.55, 0.75, 8, 14, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: PALETTE.postGreen,
-      transparent: true,
-      opacity: 0.3,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
+    new THREE.CylinderGeometry(0.62, 0.82, 8, 20, 1, true),
+    makeMarkerMat(0.26),
   );
   const core = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.26, 8, 10, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: PALETTE.postGreen,
-      transparent: true,
-      opacity: 0.55,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
+    new THREE.CylinderGeometry(0.22, 0.30, 8, 16, 1, true),
+    makeMarkerMat(0.18),
   );
-  marker.add(pillar, core);
+  // 目标脚下柔边光晕：白天/黄昏仍能一眼定位，且无硬边
+  const haloMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uWarm: { value: new THREE.Color(PALETTE.warmYellow) },
+      uGreen: { value: new THREE.Color(PALETTE.postGreen) },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uWarm;
+      uniform vec3 uGreen;
+      varying vec2 vUv;
+      void main() {
+        float d = length(vUv - 0.5) * 2.0;
+        float fade = 1.0 - smoothstep(0.12, 1.0, d);
+        gl_FragColor = vec4(mix(uGreen, uWarm, 0.6), 0.28 * fade);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+  });
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(1.25, 24), haloMat);
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = -3.94;
+  marker.add(pillar, core, halo);
   marker.visible = false;
   group.add(marker);
 

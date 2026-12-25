@@ -138,14 +138,14 @@ button {
 }
 .hud-top-left {
   position: absolute;
-  top: 14px;
-  left: 18px;
+  top: calc(14px + env(safe-area-inset-top));
+  left: calc(18px + env(safe-area-inset-left));
   max-width: 52vw;
 }
 .hud-top-right {
   position: absolute;
-  top: 14px;
-  right: 18px;
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(18px + env(safe-area-inset-right));
   max-width: 46vw;
   display: flex;
   flex-direction: column;
@@ -753,56 +753,54 @@ body.touch-mode #app canvas {
     letter-spacing: 8px;
   }
   .hud-top-left {
-    max-width: 56vw;
+    top: calc(10px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    max-width: 46vw;
   }
   .hud-top-right {
-    max-width: 42vw;
+    top: calc(10px + env(safe-area-inset-top));
+    right: calc(10px + env(safe-area-inset-right));
+    max-width: 50vw;
+    gap: 5px;
   }
   #hud-title {
-    font-size: 14px;
-    left: 12px;
-    top: 10px;
-    padding: 5px 10px;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    padding: 5px 9px;
   }
   #hud-hint {
-    left: 12px;
-    top: 34px;
-    font-size: 11px;
-    max-width: 52vw;
-  }
-  #hud-objective {
-    right: 12px;
-    top: 38px;
-    max-width: 58vw;
-    font-size: 11px;
-    padding: 5px 8px;
+    margin-top: 4px;
+    font-size: 10px;
+    padding: 3px 8px;
+    max-width: 46vw;
   }
   #hud-progress {
-    right: 12px;
-    top: 10px;
-    font-size: 12px;
-    padding: 5px 10px;
+    font-size: 11px;
+    padding: 4px 8px;
   }
   #btn-mute {
-    font-size: 11px;
-    padding: 5px 8px;
+    font-size: 10px;
+    padding: 4px 7px;
   }
   #btn-collection {
-    font-size: 11px;
-    padding: 5px 8px;
+    font-size: 10px;
+    padding: 4px 7px;
   }
   .hud-progress-row {
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 5px;
-  }
-  #hud-progress {
-    position: static;
-    padding: 5px 8px;
+    gap: 4px;
   }
   #hud-objective {
-    top: 68px;
-    max-width: 62vw;
+    position: fixed;
+    top: calc(72px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    right: calc(10px + env(safe-area-inset-right));
+    max-width: none;
+    font-size: 11px;
+    line-height: 1.45;
+    padding: 6px 10px;
+    text-align: left;
   }
   #btn-start,
   #btn-continue {
@@ -827,4 +825,10 @@ body.touch-mode #app canvas {
   .collection-grid {
     grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
   }
+}
+
+/* 触控模式：桌面按键提示与底部「按 E …」提示均隐藏（右下交互按钮文案仍由 #prompt 同步） */
+body.touch-mode #hud-hint,
+body.touch-mode #prompt {
+  display: none;
 }
