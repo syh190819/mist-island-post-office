@@ -55,9 +55,22 @@ export function buildIslanders(): Islanders {
     flatShading: true,
     roughness: 0.9,
   });
-  const clothesMats: Record<NpcDef['key'], THREE.MeshStandardMaterial> = {
+  // 7 位岛民衣着只用既有色板及其明暗/混色变体，不引入新强调色
+  const clothesMats: Record<string, THREE.MeshStandardMaterial> = {
     baker: new THREE.MeshStandardMaterial({ color: PALETTE.sand, flatShading: true, roughness: 0.9 }),
     fisherman: new THREE.MeshStandardMaterial({ color: PALETTE.fogBlue, flatShading: true, roughness: 0.9 }),
+    florist: new THREE.MeshStandardMaterial({ color: PALETTE.grass, flatShading: true, roughness: 0.9 }),
+    shipwright: new THREE.MeshStandardMaterial({
+      color: new THREE.Color(PALETTE.deepSea).lerp(new THREE.Color(PALETTE.sand), 0.22),
+      flatShading: true,
+      roughness: 0.9,
+    }),
+    girl: new THREE.MeshStandardMaterial({ color: PALETTE.terra, flatShading: true, roughness: 0.9 }),
+    writer: new THREE.MeshStandardMaterial({
+      color: new THREE.Color(PALETTE.deepSea).lerp(new THREE.Color(PALETTE.fogBlue), 0.42),
+      flatShading: true,
+      roughness: 0.9,
+    }),
     keeper: new THREE.MeshStandardMaterial({ color: PALETTE.deepSea, flatShading: true, roughness: 0.9 }),
   };
 
@@ -84,7 +97,7 @@ export function buildIslanders(): Islanders {
     legR.position.x = 0.12;
     g.add(torso, head, armL, armR, legL, legR);
 
-    // 帽子区分身份
+    // 帽子/体型/小饰物区分身份（全部复用共用几何与色板）
     if (def.key === 'keeper') {
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 10), clothesMats.keeper);
       cap.position.y = 1.86;
@@ -92,9 +105,29 @@ export function buildIslanders(): Islanders {
       brim.position.y = 1.82;
       g.add(cap, brim);
     } else if (def.key === 'fisherman') {
-      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.28, 0.17, 10), new THREE.MeshStandardMaterial({ color: PALETTE.terra, flatShading: true }));
+      const hat = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.23, 0.28, 0.17, 10),
+        new THREE.MeshStandardMaterial({ color: PALETTE.terra, flatShading: true }),
+      );
       hat.position.y = 1.88;
       g.add(hat);
+    } else if (def.key === 'baker') {
+      const toque = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.17, 0.24, 10),
+        new THREE.MeshStandardMaterial({ color: PALETTE.cream, flatShading: true }),
+      );
+      toque.position.y = 1.9;
+      g.add(toque);
+    } else if (def.key === 'florist') {
+      const flowerMat = new THREE.MeshStandardMaterial({ color: PALETTE.warmYellow, flatShading: true });
+      const petalGeo = new THREE.IcosahedronGeometry(0.075, 0);
+      for (const [fx, fy, fz] of [[-0.18, 1.84, 0.08], [0, 1.88, -0.16], [0.18, 1.84, 0.08]] as const) {
+        const petal = new THREE.Mesh(petalGeo, flowerMat);
+        petal.position.set(fx, fy, fz);
+        g.add(petal);
+      }
+    } else if (def.key === 'girl') {
+      g.scale.setScalar(0.78); // 小女孩体型
     }
 
     g.add(makeLabel(def.name));

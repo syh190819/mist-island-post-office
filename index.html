@@ -21,7 +21,7 @@
       </div>
       <div class="hud-top-right">
         <div class="hud-progress-row">
-          <div id="hud-progress">信件 0/3</div>
+          <div id="hud-progress">信件 0/7</div>
           <button id="btn-mute" type="button" aria-pressed="false">声音开</button>
         </div>
         <div id="hud-objective">去邮局门口的绿邮筒领信</div>
@@ -99,9 +99,13 @@
     <!-- 完成提示 -->
     <div id="complete-screen" class="hidden">
       <div class="complete-card">
-        <h2>3 封信全部送达</h2>
-        <p>雾，好像薄了一些……</p>
-        <p class="sub">猫邮差今天辛苦了，还可以继续在岛上散步。</p>
+        <div class="start-stamp" aria-hidden="true">MIST ISLAND · DAWN</div>
+        <h2>七封信全部送达 · 灯塔亮了</h2>
+        <div id="ending-fog-lift" class="ending-text"></div>
+        <div id="ending-celebration" class="ending-text"></div>
+        <div id="ending-free-mode" class="ending-text sub"></div>
+        <button id="btn-free-mode" type="button">继续在岛上散步</button>
+        <div id="ending-credits" class="sub"></div>
       </div>
     </div>
 

@@ -7,6 +7,12 @@ export interface SkySystem {
   update(hour: number): void;
   /** 送完全部信件后雾减淡（呼应“信送到雾散”的设定） */
   setFogRelief(f: number): void;
+  /** 逐封信减淡雾：0..7 档 */
+  setFogStage(delivered: number): void;
+  /** 灯塔点灯：雾散日出，灯常亮 */
+  setLighthouseLit(lit: boolean): void;
+  readonly fogDensity: number;
+  readonly lighthouseLit: boolean;
 }
 
 function makeMistTexture(): THREE.CanvasTexture {
@@ -223,9 +229,21 @@ export function buildSky(
   const clock = new THREE.Clock();
   let skyTime = 0;
   let fogRelief = 1;
+  let currentHour = 10;
+  let lighthouseLit = false;
+
+  const applyFog = () => {
+    const ang = ((currentHour - 6) / 12) * Math.PI;
+    const elev = Math.sin(ang);
+    const duskG = Math.exp(-((currentHour - 18.7) ** 2) / 1.1) + Math.exp(-((currentHour - 5.3) ** 2) / 1.1);
+    const nightF = clamp01((-elev - 0.02) / 0.42);
+    fog.density = (0.0032 + duskG * 0.008 + nightF * 0.0035) * fogRelief;
+    mistMat.opacity = (0.012 + clamp01(duskG) * 0.14 + nightF * 0.045) * (lighthouseLit ? 0.12 : fogRelief);
+  };
 
   return {
     update(hour: number): void {
+      currentHour = hour;
       const dt = Math.min(clock.getDelta(), 0.05);
       skyTime += dt;
       const ang = ((hour - 6) / 12) * Math.PI;
@@ -236,17 +254,18 @@ export function buildSky(
       const lampF = clamp01(nightF + duskG * 0.45);
 
       sun.position.set(Math.cos(ang) * 44, Math.max(elev, 0.015) * 40 + 3, -16);
-      sun.intensity = dayF * 1.25 + duskG * 0.28 + nightF * 0.015;
+      sun.intensity = dayF * 1.25 + duskG * 0.28 + nightF * 0.015 + (lighthouseLit ? 0.55 : 0);
       sun.color.copy(new THREE.Color(PALETTE.cream)).lerp(new THREE.Color(PALETTE.warmYellow), clamp01(1 - elev * 2.2));
 
       cur.copy(nightSky).lerp(daySky, dayF).lerp(duskWarm, clamp01(duskG) * 0.55);
+      if (lighthouseLit) cur.lerp(new THREE.Color(PALETTE.cream), 0.18);
       (scene.background as THREE.Color).copy(cur);
       fog.color.copy(cur);
-      fog.density = (0.0032 + duskG * 0.008 + nightF * 0.0035) * fogRelief;
+      applyFog();
 
       hemi.color.copy(cur).lerp(new THREE.Color(PALETTE.cream), 0.38);
       hemi.groundColor.copy(new THREE.Color(PALETTE.sand)).multiplyScalar(0.62 + dayF * 0.38);
-      hemi.intensity = 0.28 + dayF * 0.5 + duskG * 0.16 - nightF * 0.06;
+      hemi.intensity = 0.28 + dayF * 0.5 + duskG * 0.16 - nightF * 0.06 + (lighthouseLit ? 0.22 : 0);
 
       domeMat.uniforms.uTop.value.copy(nightSky).lerp(daySky, dayF).lerp(duskWarm, clamp01(duskG) * 0.25);
       domeMat.uniforms.uHorizon.value.copy(cur).lerp(new THREE.Color(PALETTE.cream), 0.06);
@@ -263,20 +282,38 @@ export function buildSky(
       }
       fireflyAttr.needsUpdate = true;
 
-      mistMat.opacity = 0.012 + clamp01(duskG) * 0.14 + nightF * 0.045;
       for (let i = 0; i < mists.length; i++) {
         mists[i].position.x = mistBases[i].x + Math.sin(skyTime * 0.09 + i) * 1.2;
         mists[i].position.z = mistBases[i].z + Math.cos(skyTime * 0.07 + i) * 0.65;
       }
 
-      glowMat.emissiveIntensity = 0.12 + lampF * 1.35;
-      for (const nl of nightLights) nl.light.intensity = nl.base * lampF;
-      beamOuterMat.uniforms.uOpacity.value = nightF * 0.11;
-      beamInnerMat.uniforms.uOpacity.value = nightF * 0.07;
+      glowMat.emissiveIntensity = Math.max(0.12 + lampF * 1.35, lighthouseLit ? 1.1 : 0);
+      for (const nl of nightLights) {
+        nl.light.intensity = lighthouseLit ? Math.max(nl.base * lampF, nl.base * 0.85) : nl.base * lampF;
+      }
+      beamOuterMat.uniforms.uOpacity.value = Math.max(nightF * 0.11, lighthouseLit ? 0.07 : 0);
+      beamInnerMat.uniforms.uOpacity.value = Math.max(nightF * 0.07, lighthouseLit ? 0.045 : 0);
       beamGroup.rotation.y = skyTime * 0.16;
     },
     setFogRelief(f: number): void {
       fogRelief = f;
+      applyFog();
+    },
+    setFogStage(delivered: number): void {
+      // 每送达一封减淡 11%，7 档可感知，且保留昼夜基础雾形
+      fogRelief = 1 - Math.max(0, Math.min(7, delivered)) * 0.11;
+      applyFog();
+    },
+    setLighthouseLit(lit: boolean): void {
+      lighthouseLit = lit;
+      if (lit) fogRelief = Math.min(fogRelief, 0.03);
+      applyFog();
+    },
+    get fogDensity(): number {
+      return fog.density;
+    },
+    get lighthouseLit(): boolean {
+      return lighthouseLit;
     },
   };
 }

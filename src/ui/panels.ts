@@ -47,6 +47,7 @@ export function showLetter(data: LetterData, onClose?: () => void): void {
   if (card) card.scrollTop = 0;
 
   const close = () => {
+    closeHandler = null;
     panel.classList.add('hidden');
     audio.playClick();
     byId('btn-letter-close')?.removeEventListener('click', close);
@@ -60,7 +61,10 @@ export function showLetter(data: LetterData, onClose?: () => void): void {
 let closeHandler: (() => void) | null = null;
 
 export function hideLetter(): void {
+  const cb = closeHandler;
+  closeHandler = null;
   byId('letter-screen')?.classList.add('hidden');
+  cb?.();
 }
 
 /* ---------- 对话气泡：逐句推进 ---------- */

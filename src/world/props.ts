@@ -25,6 +25,7 @@ export interface WorldProps {
   boxes: BoxCollider[];
   circles: CircleCollider[];
   mailboxPos: THREE.Vector3; // 领信点（绿邮筒）
+  lighthousePos: THREE.Vector3; // 结局点灯点（山顶灯塔）
   glowMat: THREE.MeshStandardMaterial; // 夜间发光件共用材质，由昼夜系统调强度
   nightLights: NightLight[]; // 夜灯（灯塔/邮局门廊/路灯）
 }
@@ -159,6 +160,7 @@ export function buildProps(): WorldProps {
   const boxes: BoxCollider[] = [];
   const circles: CircleCollider[] = [];
   const nightLights: NightLight[] = [];
+  const lighthousePos = new THREE.Vector3(2, islandHeight(2, -16), -16);
 
   /* --- 小镇：邮局 + 5 栋民居（奶油白墙 + 陶土红屋顶） --- */
   const houses: HouseSpec[] = [
@@ -242,8 +244,7 @@ export function buildProps(): WorldProps {
   /* --- 灯塔（北侧山上） --- */
   {
     const lh = new THREE.Group();
-    const ly = islandHeight(2, -16);
-    lh.position.set(2, ly - 0.2, -16);
+    lh.position.set(lighthousePos.x, lighthousePos.y - 0.2, lighthousePos.z);
     const tower = m(new THREE.CylinderGeometry(0.85, 1.3, 7.6, 12), creamMat);
     tower.position.y = 3.8;
     const band1 = m(new THREE.CylinderGeometry(1.13, 1.19, 0.6, 12), terraMat);
@@ -378,5 +379,5 @@ export function buildProps(): WorldProps {
   group.add(districts.group);
   circles.push(...districts.circles);
 
-  return { group, boxes, circles, mailboxPos, glowMat, nightLights };
+  return { group, boxes, circles, mailboxPos, lighthousePos, glowMat, nightLights };
 }

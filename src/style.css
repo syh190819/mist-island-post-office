@@ -514,12 +514,15 @@ button {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  pointer-events: none;
+  pointer-events: auto;
   background: radial-gradient(ellipse at center, rgba(51, 86, 107, 0.28), rgba(51, 86, 107, 0.72));
 }
 .complete-card {
   text-align: center;
   padding: 30px 36px;
+  max-width: 620px;
+  max-height: 82vh;
+  overflow-y: auto;
   background: var(--cream);
   color: var(--deep);
   border: 2px solid var(--sand);
@@ -538,6 +541,32 @@ button {
 #complete-screen .sub {
   color: var(--fog);
   font-size: 13px;
+}
+.ending-text {
+  white-space: pre-line;
+  text-align: left;
+  line-height: 1.9;
+  font-size: 14px;
+  margin: 12px 0;
+}
+#btn-free-mode {
+  font-size: 15px;
+  letter-spacing: 3px;
+  padding: 10px 32px;
+  margin-top: 10px;
+  color: var(--cream);
+  background: var(--green);
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(46, 125, 91, 0.32);
+}
+#btn-free-mode:hover {
+  background: var(--grass);
+}
+#ending-credits {
+  white-space: pre-line;
+  margin-top: 18px;
+  opacity: 0.75;
 }
 
 /* ---------- 移动端触控 ---------- */

@@ -8,6 +8,13 @@ import { buildIslanders } from './npc/islanders';
 import { Quest } from './npc/quest';
 import { hud } from './ui/hud';
 import { initTouchControls } from './ui/touch';
+import {
+  advanceDialogue,
+  hideLetter,
+  showDialogue,
+  showLetter,
+} from './ui/panels';
+import { ENDINGS } from './data/endings';
 
 /* ---------- 渲染器 / 场景 / 相机 ---------- */
 const app = document.getElementById('app')!;
@@ -48,16 +55,49 @@ const controls = new PlayerControls(
 /* ---------- 任务 ---------- */
 const quest = new Quest({
   mailbox: world.mailboxPos,
+  lighthouse: world.lighthousePos,
   islanders: islanders.list,
   setMarker: (target) => islanders.setMarker(target),
   setObjective: (text) => hud.setObjective(text),
-  setProgress: (n) => hud.setProgress(n, 3),
+  setProgress: (n, total) => hud.setProgress(n, total),
   showPrompt: (text) => (text === null ? hud.hidePrompt() : hud.showPrompt(text)),
   showToast: (text, ms) => hud.showToast(text, ms),
-  showComplete: () => hud.showComplete(),
-  onComplete: () => sky.setFogRelief(0.55), // 3 封信送到 → 雾散一点（呼应设定）
+  showDialogue,
+  showLetter,
+  advanceDialogue,
+  hideLetter,
+  onDelivered: (n) => sky.setFogStage(n),
+  showComplete: () => {
+    // 七封信齐 + 登灯塔点灯：雾散日出 + 结局文案，暂停时间做演出
+    sky.setLighthouseLit(true);
+    hour = 6.6;
+    timeFrozen = true;
+    document.getElementById('ending-fog-lift')!.textContent = ENDINGS.fogLift;
+    document.getElementById('ending-celebration')!.textContent = ENDINGS.celebration;
+    document.getElementById('ending-free-mode')!.textContent = ENDINGS.freeMode;
+    document.getElementById('ending-credits')!.textContent = ENDINGS.credits;
+    hud.showComplete();
+  },
+  onFreeMode: () => {
+    hud.hideComplete();
+    timeFrozen = false;
+    hud.showToast(ENDINGS.freeMode.split('\n\n')[0], 5200);
+  },
 });
-controls.onE = () => quest.pressE();
+controls.onE = () => {
+  // 对话逐句推进 / 读信关闭均走同一条 E 或触控交互按钮通道
+  if (!document.getElementById('dialogue-screen')!.classList.contains('hidden')) {
+    advanceDialogue();
+    return;
+  }
+  if (!document.getElementById('letter-screen')!.classList.contains('hidden')) {
+    hideLetter();
+    return;
+  }
+  quest.pressE();
+};
+document.getElementById('dialogue-screen')!.addEventListener('pointerdown', () => advanceDialogue());
+document.getElementById('btn-free-mode')!.addEventListener('click', () => quest.enterFreeMode());
 initTouchControls(controls); // 移动端摇杆+交互按钮（桌面自动不显示）
 
 /* ---------- 游戏状态 ---------- */
@@ -106,9 +146,9 @@ if (shot === 'day' || shot === 'dusk' || shot === 'night') {
   }
 }
 
-/* ---------- ?autotest=1 送信闭环自动自测（无头验收用） ----------
- *  与真实游玩共用同一条代码路径：fireE→pressE、quest.update——主循环里每帧
- *  调用的正是这两个函数；自测里手动逐拍调用，不依赖 rAF 在无头下的调度。 */
+/* ---------- ?autotest=1 七封信主线闭环自动自测（无头验收用） ----------
+ *  与真实游玩共用同一条代码路径：交互按钮/E → controls.fireE → controls.onE → quest.pressE，
+ *  以及 quest.update；自测里手动逐拍调用，不依赖 rAF 在无头下的调度。 */
 const autotest = params.get('autotest') === '1';
 if (autotest) {
   started = true;
@@ -121,56 +161,178 @@ if (autotest) {
 function runAutotest(): void {
   const tag = '[mist-island][autotest]';
   const failures: string[] = [];
+  let checks = 0;
   const check = (name: string, ok: boolean, detail = '') => {
+    checks += 1;
     console.info(`${tag} ${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`);
     if (!ok) failures.push(name);
   };
-  // 模拟主循环的一拍：位置更新后跑一次任务状态机
+  const el = (id: string) => document.getElementById(id)!;
   const tick = () => quest.update(controls.position);
+  const dialogueOpen = () => !el('dialogue-screen').classList.contains('hidden');
+  const letterOpen = () => !el('letter-screen').classList.contains('hidden');
+  const promptText = () => el('prompt').textContent ?? '';
+  // 触控交互按钮存在时优先走按钮，等价于真实手机上的按 E 路径
+  const interactBtn = document.getElementById('btn-interact');
+  const fireInteract = () => {
+    if (interactBtn) interactBtn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    else controls.fireE();
+  };
+  const finishDialogue = () => {
+    let guard = 0;
+    while (dialogueOpen() && guard++ < 12) fireInteract();
+    tick();
+  };
+  const closeLetter = () => {
+    if (letterOpen()) fireInteract();
+    tick();
+  };
+
+  if (params.get('touch') === '1') {
+    check(
+      'touch-controls-present',
+      !!interactBtn && !!document.getElementById('joystick') && document.body.classList.contains('touch-mode'),
+      '摇杆+交互按钮在位',
+    );
+  }
 
   check(
     'initial-state',
-    quest.phase === 'pickup' && quest.delivered === 0,
-    `phase=${quest.phase} delivered=${quest.delivered}`,
+    quest.phase === 'pickup' && quest.delivered === 0 && el('hud-progress').textContent === '信件 0/7',
+    `phase=${quest.phase} delivered=${quest.delivered} hud=${el('hud-progress').textContent}`,
   );
 
   const mb = world.mailboxPos;
   const standByMailbox = () => controls.setSpawn(mb.x + 1.2, mb.z + 0.9, Math.PI, 0);
-
-  standByMailbox();
-  tick();
-  controls.fireE();
-  tick();
-  check('pickup-letter-1', quest.phase === 'deliver' && quest.delivered === 0, `phase=${quest.phase}`);
-
-  for (let i = 0; i < 3; i++) {
-    const npc = islanders.list[i];
+  const standByNpc = (npc: (typeof islanders.list)[number]) => {
     const d = Math.hypot(npc.pos.x, npc.pos.z) || 1;
     controls.setSpawn(npc.pos.x - (npc.pos.x / d) * 1.6, npc.pos.z - (npc.pos.z / d) * 1.6, Math.PI, 0);
-    tick();
-    controls.fireE();
-    tick();
+  };
+
+  check('islanders-count', islanders.list.length === 7, `${islanders.list.length} 位岛民`);
+  const fogDensities: number[] = [sky.fogDensity];
+
+  for (let i = 0; i < 7; i++) {
+    const npc = islanders.list[i];
     const want = i + 1;
+
+    standByMailbox();
+    tick();
+    check(`pickup-prompt-${want}`, !el('prompt').classList.contains('hidden') && promptText().includes('领取信件'));
+    fireInteract();
+    tick();
     check(
-      `deliver-letter-${want}`,
-      quest.delivered === want && quest.phase === (want === 3 ? 'done' : 'pickup'),
-      `phase=${quest.phase} delivered=${quest.delivered}`,
+      `pickup-letter-${want}`,
+      quest.phase === 'approach' && quest.delivered === i,
+      `phase=${quest.phase} target=${npc.def.name}`,
     );
-    if (want < 3) {
-      standByMailbox();
-      tick();
-      controls.fireE();
-      tick();
-      check(`pickup-letter-${want + 1}`, quest.phase === 'deliver', `phase=${quest.phase}`);
+    fireInteract(); // 重复按 E 不应重复领信
+    tick();
+    check(`no-duplicate-pickup-${want}`, quest.phase === 'approach' && quest.delivered === i);
+
+    standByNpc(npc);
+    tick();
+    check(`dialogue-prompt-${want}`, promptText().includes('对话'));
+    fireInteract();
+    tick();
+    check(
+      `before-dialogue-${want}`,
+      dialogueOpen() && el('dialogue-name').textContent === npc.def.name,
+      `name=${el('dialogue-name').textContent}`,
+    );
+    finishDialogue();
+    check(`handover-ready-${want}`, !dialogueOpen() && quest.phase === 'handover', `phase=${quest.phase}`);
+
+    fireInteract();
+    tick();
+    check(`receiving-dialogue-${want}`, dialogueOpen() && el('dialogue-name').textContent === npc.def.name);
+    finishDialogue();
+    check(
+      `letter-open-${want}`,
+      letterOpen() && el('letter-title').textContent === npc.def.letter.title,
+      `title=${el('letter-title').textContent}`,
+    );
+    closeLetter();
+
+    fogDensities.push(sky.fogDensity);
+    check(
+      `delivered-${want}`,
+      quest.delivered === want && el('hud-progress').textContent === `信件 ${want}/7`,
+      `hud=${el('hud-progress').textContent} objective=${el('hud-objective').textContent}`,
+    );
+    check(
+      `fog-notch-${want}`,
+      sky.fogDensity < fogDensities[want - 1],
+      `${fogDensities[want - 1].toFixed(5)} -> ${sky.fogDensity.toFixed(5)}`,
+    );
+    fireInteract(); // 在岛民旁重复按 E 不应重复交付
+    tick();
+    check(
+      `no-duplicate-delivery-${want}`,
+      quest.delivered === want &&
+        (want === 7 ? quest.phase === 'lighting' : quest.phase === 'pickup'),
+      `phase=${quest.phase}`,
+    );
+
+    if (want < 7) {
+      check(`objective-next-${want}`, el('hud-objective').textContent.includes('领下一封信'));
     }
   }
-  const completeShown = !document.getElementById('complete-screen')!.classList.contains('hidden');
-  check('complete-screen', completeShown);
+
+  check(
+    'seven-fog-notches',
+    new Set(fogDensities.map((d) => d.toFixed(5))).size === 8,
+    `8 档雾密度 ${fogDensities.map((d) => d.toFixed(5)).join(' / ')}`,
+  );
+  check(
+    'lighting-phase',
+    quest.phase === 'lighting' && el('hud-objective').textContent.includes('灯塔'),
+    `phase=${quest.phase} objective=${el('hud-objective').textContent}`,
+  );
+  if (dialogueOpen()) finishDialogue(); // ENDINGS.preLighting
+
+  controls.setSpawn(world.lighthousePos.x + 2.0, world.lighthousePos.z + 2.0, Math.PI, 0);
+  tick();
+  check('lighthouse-prompt', promptText().includes('点亮灯塔'));
+  fireInteract();
+  tick();
+  const completeShown = !el('complete-screen').classList.contains('hidden');
+  check('ending-triggered', quest.phase === 'ending' && completeShown, `phase=${quest.phase}`);
+  check(
+    'ending-texts',
+    el('ending-fog-lift').textContent === ENDINGS.fogLift &&
+      el('ending-celebration').textContent === ENDINGS.celebration &&
+      el('ending-free-mode').textContent === ENDINGS.freeMode,
+    '结局文案取自 data/endings.ts',
+  );
+  check(
+    'lighthouse-lit-sunrise',
+    sky.lighthouseLit && sky.fogDensity < 0.001 && hour === 6.6,
+    `lit=${sky.lighthouseLit} fog=${sky.fogDensity.toFixed(5)} hour=${hour}`,
+  );
+
+  el('btn-free-mode').click();
+  tick();
+  check(
+    'free-mode',
+    quest.phase === 'free' && el('complete-screen').classList.contains('hidden') && !timeFrozen,
+    `phase=${quest.phase} timeFrozen=${timeFrozen}`,
+  );
+  const posBefore = controls.position.clone();
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+  controls.update(0.1, true);
+  window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+  check(
+    'free-mode-movable',
+    controls.position.distanceTo(posBefore) > 0.05,
+    `moved=${controls.position.distanceTo(posBefore).toFixed(3)}`,
+  );
+
   console.info(
     `${tag} ${
       failures.length === 0
-        ? 'ALL PASS：领信×3 → 交付×3 → 完成结算 全链路自测通过'
-        : 'FAILED: ' + failures.join(', ')
+        ? `ALL PASS (${checks}/${checks})：7 信领送闭环 → 雾 7 档 → 灯塔结局 → 自由模式`
+        : `FAILED (${checks - failures.length}/${checks}): ` + failures.join(', ')
     }`,
   );
 }
@@ -186,6 +348,10 @@ window.addEventListener('resize', () => {
 const clock = new THREE.Clock();
 let t = 0;
 let frames = 0;
+const modalOpen = () =>
+  !document.getElementById('dialogue-screen')!.classList.contains('hidden') ||
+  !document.getElementById('letter-screen')!.classList.contains('hidden') ||
+  !document.getElementById('complete-screen')!.classList.contains('hidden');
 
 function animate(): void {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -195,7 +361,7 @@ function animate(): void {
   }
   sky.update(hour);
   sea.update(t);
-  const speed = controls.update(dt, started);
+  const speed = controls.update(dt, started && !modalOpen());
   cat.update(dt, speed);
   islanders.update(dt);
   if (started) quest.update(controls.position);

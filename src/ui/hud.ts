@@ -33,4 +33,7 @@ export const hud = {
   showComplete(): void {
     el('complete-screen').classList.remove('hidden');
   },
+  hideComplete(): void {
+    el('complete-screen').classList.add('hidden');
+  },
 };
