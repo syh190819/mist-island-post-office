@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE, mulberry32 } from '../palette';
 import { islandHeight } from './terrain';
 import { NPCS } from '../data/letters';
+import { buildDistricts } from './districts';
 
 export interface BoxCollider {
   minX: number;
@@ -37,7 +38,13 @@ const pineConeGeo = new THREE.ConeGeometry(1, 1, 7);
 const pineTrunkGeo = new THREE.CylinderGeometry(0.09, 0.13, 1, 7);
 const blobGeo = new THREE.IcosahedronGeometry(1, 0);
 
-const creamMat = new THREE.MeshStandardMaterial({ color: PALETTE.cream, flatShading: true, roughness: 0.9 });
+const creamMat = new THREE.MeshStandardMaterial({
+  color: PALETTE.cream,
+  emissive: PALETTE.cream,
+  emissiveIntensity: 0.055,
+  flatShading: true,
+  roughness: 0.9,
+});
 const terraMat = new THREE.MeshStandardMaterial({ color: PALETTE.terra, flatShading: true, roughness: 0.8 });
 const greenMat = new THREE.MeshStandardMaterial({ color: PALETTE.postGreen, flatShading: true, roughness: 0.7 });
 const deepMat = new THREE.MeshStandardMaterial({ color: PALETTE.deepSea, flatShading: true, roughness: 0.7 });
@@ -273,6 +280,10 @@ export function buildProps(): WorldProps {
     if (nearAny(x, z, 2.4, 7.0, 2.6)) continue; // 邮筒
     if (nearAny(x, z, -2.7, 7.0, 2.2)) continue; // 路灯
     if (nearAny(x, z, 0.8, 15.5, 3.2)) continue; // 猫出生点
+    if (nearAny(x, z, 7, 19, 5.0)) continue; // 渔港
+    if (nearAny(x, z, -12, 10, 5.0)) continue; // 花田
+    if (nearAny(x, z, 17, 1, 5.0)) continue; // 礁石滩
+    if (nearAny(x, z, -12, -10, 6.0)) continue; // 雾林（由密林布景单独填充）
     let bad = false;
     for (const hs of houses) {
       if (
@@ -361,6 +372,11 @@ export function buildProps(): WorldProps {
     group.add(bush);
     bushes++;
   }
+
+  // 四个辨识分区；仅这里同步新增造景对应的碰撞数据，移动/碰撞算法保持不变。
+  const districts = buildDistricts();
+  group.add(districts.group);
+  circles.push(...districts.circles);
 
   return { group, boxes, circles, mailboxPos, glowMat, nightLights };
 }

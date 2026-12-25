@@ -78,27 +78,74 @@ export interface Sea {
 }
 
 export function buildSea(): Sea {
-  const geo = new THREE.PlaneGeometry(380, 380, 52, 52);
+  const geo = new THREE.PlaneGeometry(500, 500, 64, 64);
   geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  const mat = new THREE.MeshStandardMaterial({
-    color: PALETTE.fogBlue,
-    transparent: true,
-    opacity: 0.9,
-    flatShading: true,
-    roughness: 0.42,
-    metalness: 0.05,
+  const mat = new THREE.ShaderMaterial({
+    fog: true,
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      {
+        uTime: { value: 0 },
+        uDeep: { value: new THREE.Color(PALETTE.deepSea) },
+        uShallow: { value: new THREE.Color(PALETTE.fogBlue) },
+        uFoam: { value: new THREE.Color(PALETTE.cream) },
+      },
+    ]),
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      varying vec3 vWorld;
+      #include <fog_pars_vertex>
+      void main() {
+        vec3 transformed = position;
+        transformed.y += sin(position.x * 0.14 + uTime * 1.1) * 0.075
+          + sin(position.z * 0.11 + uTime * 0.8) * 0.055;
+        vec4 worldPosition = modelMatrix * vec4(transformed, 1.0);
+        vWorld = worldPosition.xyz;
+        vec4 mvPosition = viewMatrix * worldPosition;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uDeep;
+      uniform vec3 uShallow;
+      uniform vec3 uFoam;
+      varying vec3 vWorld;
+      #include <fog_pars_fragment>
+      void main() {
+        float r = length(vWorld.xz);
+        float offshore = smoothstep(17.0, 76.0, r);
+        vec3 color = mix(uShallow, uDeep, offshore);
+
+        // 两组不同方向的碎波错开相位，波光稀疏、细长，不形成规则点阵。
+        float ripples = sin(vWorld.x * 1.37 + uTime * 0.9 + sin(vWorld.z * 0.41) * 1.8)
+          * sin(vWorld.z * 0.43 - uTime * 0.55 + sin(vWorld.x * 0.23));
+        float sparkle = pow(max(ripples, 0.0), 22.0)
+          * smoothstep(13.0, 34.0, r) * (1.0 - smoothstep(95.0, 160.0, r));
+        color = mix(color, uFoam, sparkle * 0.18);
+
+        // 低矮的碎沫沿岸线断续出现；地形会遮住落在沙滩内侧的部分。
+        float angle = atan(vWorld.z, vWorld.x);
+        float coast = 20.25 + sin(angle * 7.0 + uTime * 0.35) * 0.34;
+        float foamBand = 1.0 - smoothstep(0.12, 0.78, abs(r - coast));
+        float broken = smoothstep(-0.25, 0.65,
+          sin(vWorld.x * 1.9 + uTime) + sin(vWorld.z * 1.5 - uTime * 0.8));
+        color = mix(color, uFoam, foamBand * (0.08 + broken * 0.58));
+
+        gl_FragColor = vec4(color, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }
+    `,
   });
   const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = false;
   return {
     mesh,
     update(t: number): void {
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const z = pos.getZ(i);
-        pos.setY(i, Math.sin(x * 0.14 + t * 1.1) * 0.1 + Math.sin(z * 0.11 + t * 0.8) * 0.08);
-      }
-      pos.needsUpdate = true;
+      mat.uniforms.uTime.value = t;
     },
   };
 }

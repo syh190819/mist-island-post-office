@@ -14,12 +14,18 @@ export function buildCat(): Cat {
   group.add(inner);
 
   const greyMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(PALETTE.fogBlue).lerp(new THREE.Color(0xffffff), 0.22),
+    color: new THREE.Color(PALETTE.fogBlue).lerp(new THREE.Color(PALETTE.cream), 0.58),
     flatShading: true,
     roughness: 0.85,
   });
   const creamMat = new THREE.MeshStandardMaterial({ color: PALETTE.cream, flatShading: true, roughness: 0.9 });
-  const greenMat = new THREE.MeshStandardMaterial({ color: PALETTE.postGreen, flatShading: true, roughness: 0.7 });
+  const greenMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(PALETTE.postGreen).lerp(new THREE.Color(PALETTE.cream), 0.1),
+    emissive: PALETTE.postGreen,
+    emissiveIntensity: 0.28,
+    flatShading: true,
+    roughness: 0.65,
+  });
   const terraMat = new THREE.MeshStandardMaterial({ color: PALETTE.terra, flatShading: true, roughness: 0.8 });
   const deepMat = new THREE.MeshStandardMaterial({ color: PALETTE.deepSea, flatShading: true, roughness: 0.6 });
 
@@ -60,11 +66,11 @@ export function buildCat(): Cat {
   inner.add(nose);
 
   // 绿围巾（颈环 + 垂尾）
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.05, 10, 16), greenMat);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.085, 10, 16), greenMat);
   scarf.position.set(0, 0.44, 0.2);
   scarf.rotation.x = 1.05;
   inner.add(scarf);
-  const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.035, 0.2), greenMat);
+  const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.055, 0.32), greenMat);
   scarfTail.position.set(-0.06, 0.38, 0.06);
   scarfTail.rotation.x = 0.45;
   inner.add(scarfTail);
