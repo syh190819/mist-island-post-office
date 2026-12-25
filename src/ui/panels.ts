@@ -22,6 +22,8 @@ export interface CollectionData {
   title?: string;
   fish?: (string | CollectionEntry)[];
   bottles?: (string | CollectionEntry)[];
+  stardust?: (string | CollectionEntry)[];
+  shell?: (string | CollectionEntry)[];
   progress?: { current: number; total: number };
 }
 
@@ -114,34 +116,44 @@ export function hideDialogue(): void {
 }
 
 /* ---------- 图鉴界面 ---------- */
+function renderCollectionRow(
+  elId: string,
+  items: (string | CollectionEntry)[],
+  iconClass: string,
+): void {
+  const el = byId(elId);
+  if (!el) return;
+  el.innerHTML = items
+    .map(normalizeEntry)
+    .map(
+      (f) => `<div class="col-card ${f.unlocked ? '' : 'locked'}" title="${esc(f.desc ?? (f.unlocked ? f.name : '尚未发现'))}">
+        <div class="col-icon ${iconClass} ${f.unlocked ? '' : 'locked-icon'}">${f.unlocked ? '' : '?'}</div>
+        <div class="col-name">${esc(f.unlocked ? f.name : '未解锁')}</div>
+      </div>`,
+    )
+    .join('');
+}
+
+let collectionCloseHandler: (() => void) | null = null;
 export function showCollection(data: CollectionData, onClose?: () => void): void {
   const panel = byId('collection-screen');
   if (!panel) return;
   const fish = (data.fish ?? []).map(normalizeEntry);
   const bottles = (data.bottles ?? []).map(normalizeEntry);
-  const unlocked = fish.filter((f) => f.unlocked).length + bottles.filter((b) => b.unlocked).length;
-  const total = fish.length + bottles.length;
+  const stardust = (data.stardust ?? []).map(normalizeEntry);
+  const shell = (data.shell ?? []).map(normalizeEntry);
+  const allEntries = [...fish, ...bottles, ...stardust, ...shell];
+  const unlocked = allEntries.filter((f) => f.unlocked).length;
+  const total = allEntries.length;
   const cur = data.progress?.current ?? unlocked;
   const all = data.progress?.total ?? total;
 
   byId('collection-title')!.textContent = data.title ?? '雾岛图鉴';
   byId('collection-progress')!.textContent = `已收集 ${cur} / ${all}`;
-  byId('collection-fish')!.innerHTML = fish
-    .map(
-      (f) => `<div class="col-card ${f.unlocked ? '' : 'locked'}" title="${esc(f.desc ?? (f.unlocked ? f.name : '尚未发现'))}">
-        <div class="col-icon col-fish-icon ${f.unlocked ? '' : 'locked-icon'}">${f.unlocked ? '' : '?'}</div>
-        <div class="col-name">${esc(f.unlocked ? f.name : '未解锁')}</div>
-      </div>`,
-    )
-    .join('');
-  byId('collection-bottles')!.innerHTML = bottles
-    .map(
-      (b) => `<div class="col-card ${b.unlocked ? '' : 'locked'}" title="${esc(b.desc ?? (b.unlocked ? b.name : '尚未发现'))}">
-        <div class="col-icon col-bottle-icon ${b.unlocked ? '' : 'locked-icon'}">${b.unlocked ? '' : '?'}</div>
-        <div class="col-name">${esc(b.unlocked ? b.name : '未解锁')}</div>
-      </div>`,
-    )
-    .join('');
+  renderCollectionRow('collection-fish', fish, 'col-fish-icon');
+  renderCollectionRow('collection-bottles', bottles, 'col-bottle-icon');
+  renderCollectionRow('collection-stardust', stardust, 'col-star-icon');
+  renderCollectionRow('collection-shell', shell, 'col-shell-icon');
   panel.classList.remove('hidden');
   audio.playClick();
 
@@ -149,13 +161,43 @@ export function showCollection(data: CollectionData, onClose?: () => void): void
     panel.classList.add('hidden');
     audio.playClick();
     byId('btn-collection-close')?.removeEventListener('click', close);
+    collectionCloseHandler = null;
     onClose?.();
   };
-  byId('btn-collection-close')?.addEventListener('click', close);
+  const btn = byId('btn-collection-close');
+  if (collectionCloseHandler) btn?.removeEventListener('click', collectionCloseHandler);
+  collectionCloseHandler = close;
+  btn?.addEventListener('click', close);
 }
 
 export function hideCollection(): void {
   byId('collection-screen')?.classList.add('hidden');
+}
+
+/* ---------- 钓鱼时机条 ---------- */
+export function showFishingMeter(info: {
+  state: string;
+  label: string;
+  needle: number;
+  greenLow: number;
+  greenHigh: number;
+}): void {
+  const panel = byId('fishing-meter');
+  if (!panel) return;
+  byId('fishing-state')!.textContent = info.state;
+  byId('fishing-spot')!.textContent = info.label;
+  const green = byId('fishing-green');
+  if (green) {
+    green.style.left = `${info.greenLow * 100}%`;
+    green.style.width = `${(info.greenHigh - info.greenLow) * 100}%`;
+  }
+  const needle = byId('fishing-needle');
+  if (needle) needle.style.left = `${Math.max(0, Math.min(1, info.needle)) * 100}%`;
+  panel.classList.remove('hidden');
+}
+
+export function hideFishingMeter(): void {
+  byId('fishing-meter')?.classList.add('hidden');
 }
 
 /* ---------- 静音按钮（HUD 预留位） ---------- */
@@ -225,6 +267,8 @@ export const uiPanels = {
   hideDialogue,
   showCollection,
   hideCollection,
+  showFishingMeter,
+  hideFishingMeter,
   mountMuteButton,
   initUiDemo,
 };

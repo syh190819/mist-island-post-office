@@ -69,6 +69,51 @@ export class Quest {
     this.deps.onFreeMode();
   }
 
+  /** 存档快照：只持久化稳定阶段，瞬时对话/读信阶段退回对应等待阶段 */
+  get snapshot(): { phase: QuestPhase; delivered: number } {
+    const phase: QuestPhase =
+      this.state === 'dialogue' || this.state === 'letter' ? 'approach' : this.state;
+    return { phase, delivered: this.idx };
+  }
+
+  /** 从存档恢复主线阶段（不重新领信/交付、不重复结算雾档） */
+  restore(delivered: number, phase: QuestPhase): void {
+    this.idx = Math.max(0, Math.min(TOTAL, Math.floor(delivered)));
+    this.ePressed = false;
+    const d = this.deps;
+    d.setProgress(this.idx, TOTAL);
+    d.onDelivered(this.idx);
+
+    if (phase === 'ending') {
+      this.state = 'ending';
+      d.setMarker(null);
+      d.setObjective('灯塔亮了，雾散了');
+      d.showPrompt(null);
+      d.showComplete();
+    } else if (phase === 'free') {
+      this.state = 'free';
+      d.setMarker(null);
+      d.setObjective('自由模式 · 雾散了，在岛上慢慢逛吧');
+      d.showPrompt(null);
+    } else if (phase === 'lighting' || this.idx >= TOTAL) {
+      this.state = 'lighting';
+      d.setMarker(d.lighthouse);
+      d.setObjective('七封信都送到了！去山顶灯塔点灯（跟着绿色光柱）');
+      d.showPrompt(null);
+    } else if (phase === 'approach') {
+      this.state = 'approach';
+      const target = d.islanders[this.idx];
+      d.setMarker(target.pos);
+      d.setObjective(`把信送给「${target.def.name}」——跟着绿色光柱走`);
+      d.showPrompt(null);
+    } else {
+      this.state = 'pickup';
+      d.setMarker(d.mailbox);
+      d.setObjective(this.idx === 0 ? '去邮局门口的绿邮筒领信（跟着绿色光柱）' : '回邮局门口的绿邮筒领下一封信');
+      d.showPrompt(null);
+    }
+  }
+
   update(playerPos: THREE.Vector3): void {
     const d = this.deps;
     if (this.state === 'dialogue' || this.state === 'letter' || this.state === 'ending' || this.state === 'free') {

@@ -22,6 +22,7 @@
       <div class="hud-top-right">
         <div class="hud-progress-row">
           <div id="hud-progress">信件 0/7</div>
+          <button id="btn-collection" type="button">图鉴 Tab</button>
           <button id="btn-mute" type="button" aria-pressed="false">声音开</button>
         </div>
         <div id="hud-objective">去邮局门口的绿邮筒领信</div>
@@ -40,7 +41,10 @@
           雾快要吞没这座小岛了。<br />
           在暮色降下之前，把今天的信送出去。
         </p>
-        <button id="btn-start" type="button">开始送信</button>
+        <div class="start-actions">
+          <button id="btn-start" type="button">开始送信</button>
+          <button id="btn-continue" type="button" class="hidden">继续上次旅程</button>
+        </div>
         <div class="controls">
           <span>WASD / 方向键 移动</span>
           <span>鼠标拖拽 转视角</span>
@@ -93,6 +97,26 @@
         <div id="collection-fish" class="collection-grid"></div>
         <h3 class="collection-section">漂流瓶</h3>
         <div id="collection-bottles" class="collection-grid"></div>
+        <h3 class="collection-section">星尘</h3>
+        <div id="collection-stardust" class="collection-grid"></div>
+        <h3 class="collection-section">贝壳</h3>
+        <div id="collection-shell" class="collection-grid"></div>
+      </div>
+    </div>
+
+    <!-- 钓鱼时机条 -->
+    <div id="fishing-meter" class="hidden" role="dialog" aria-label="钓鱼时机条">
+      <div class="fishing-card">
+        <div class="fishing-head">
+          <span id="fishing-spot">渔港</span>
+          <button id="btn-fishing-cancel" type="button" class="close-btn" aria-label="收竿">×</button>
+        </div>
+        <div id="fishing-state" class="fishing-state">等待鱼咬钩…</div>
+        <div class="fishing-track">
+          <div id="fishing-green" class="fishing-green"></div>
+          <div id="fishing-needle" class="fishing-needle"></div>
+        </div>
+        <div class="fishing-foot">咬钩时按 E / 点击交互按钮收竿</div>
       </div>
     </div>
 
@@ -109,7 +133,6 @@
       </div>
     </div>
 
-    <script type="module" src="/src/ui/demo.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

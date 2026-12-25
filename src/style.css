@@ -199,6 +199,114 @@ button {
 #btn-mute:hover {
   background: var(--sand);
 }
+#btn-collection {
+  pointer-events: auto;
+  font-size: 12px;
+  padding: 6px 12px;
+  color: var(--green);
+  background: var(--cream);
+  border: 1px solid var(--sand);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(51, 86, 107, 0.22);
+}
+#btn-collection:hover {
+  background: var(--sand);
+}
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  justify-content: center;
+}
+#btn-continue {
+  font-size: 14px;
+  letter-spacing: 2px;
+  padding: 13px 24px;
+  color: var(--green);
+  background: var(--cream);
+  border: 1px solid var(--green);
+  border-radius: 999px;
+}
+.col-star-icon::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: var(--yellow);
+  transform: rotate(45deg);
+  border-radius: 3px;
+  box-shadow: 0 0 10px rgba(255, 196, 107, 0.7);
+}
+.col-shell-icon::before {
+  content: '';
+  display: block;
+  width: 28px;
+  height: 20px;
+  background: var(--cream);
+  border: 2px solid var(--sand);
+  border-radius: 50% 50% 40% 40%;
+}
+#fishing-meter {
+  position: fixed;
+  left: 50%;
+  bottom: 18vh;
+  transform: translateX(-50%);
+  z-index: 26;
+  pointer-events: auto;
+}
+.fishing-card {
+  width: min(420px, 90vw);
+  padding: 14px 18px 16px;
+  border-radius: 16px;
+  color: var(--deep);
+  background: rgba(243, 234, 216, 0.95);
+  border: 1px solid var(--sand);
+  box-shadow: 0 12px 36px rgba(51, 86, 107, 0.32);
+}
+.fishing-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green);
+}
+.fishing-state {
+  margin: 8px 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.fishing-track {
+  position: relative;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(143, 163, 176, 0.45);
+  border: 1px solid var(--fog);
+  overflow: hidden;
+}
+.fishing-green {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(46, 125, 91, 0.65);
+}
+.fishing-needle {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--terra);
+  border-radius: 2px;
+}
+.fishing-foot {
+  margin-top: 8px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--deep);
+  opacity: 0.85;
+}
 #hud-objective {
   max-width: 100%;
   padding: 7px 14px;
@@ -678,6 +786,28 @@ body.touch-mode #app canvas {
   #btn-mute {
     font-size: 11px;
     padding: 5px 8px;
+  }
+  #btn-collection {
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+  .hud-progress-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+  #hud-progress {
+    position: static;
+    padding: 5px 8px;
+  }
+  #hud-objective {
+    top: 68px;
+    max-width: 62vw;
+  }
+  #btn-start,
+  #btn-continue {
+    font-size: 14px;
+    padding: 11px 22px;
   }
   #prompt {
     bottom: 24vh;

@@ -16,6 +16,7 @@
  */
 import type { Rng } from './rng';
 import { defaultRng, range } from './rng';
+import type { FishDef } from './fish-table';
 
 /** 钓点类型（与鱼种表的 spot 维度一致）。 */
 export type FishingSpot = 'harbor' | 'reef';
@@ -54,6 +55,8 @@ export interface FishingDeps {
   greenZone?: { center: number; half: number };
   /** 边缘挣脱概率基数（可选，默认 0.6，绿区外按偏离度放大）。 */
   escapeBase?: number;
+  /** 真实鱼种抽取（可选；集成时由数据层按钓点/时段提供，缺省用占位 id）。 */
+  selectFish?: (spot: FishingSpot) => FishDef | null;
 }
 
 /** 时机条渲染所需的公开快照（纯数据，供渲染层取用）。 */
@@ -78,6 +81,8 @@ export interface FishingHandle {
   update: (dt: number) => void;
   /** 取消当前流程，回到 idle（不发 fishCaught）。 */
   cancel: () => void;
+  /** 静默复位到 idle（钓鱼结算展示结束后由上层调用）。 */
+  reset: () => void;
   /** 时机条公开快照（reeling 态才有意义）。 */
   readonly meter: ReelMeter;
   /** 当前钓点（idle 前保持上次值）。 */
@@ -132,7 +137,7 @@ export function createFishing(deps: FishingDeps): FishingHandle {
         // 成功：落在绿区
         const size = range(rng, 0.15, 0.95); // 鱼的大小（归一化 0..1，供图鉴记录）
         setState('caught');
-        deps.onEvent({ type: 'fishCaught', fishId: pickFishId(spot), size });
+        deps.onEvent({ type: 'fishCaught', fishId: deps.selectFish?.(spot)?.id ?? pickFishId(spot), size });
       } else {
         // 失败：绿区外，按偏离度计算挣脱概率
         const dist = Math.min(
@@ -147,7 +152,7 @@ export function createFishing(deps: FishingDeps): FishingHandle {
           // 惊险脱钩但仍算成功（边缘运气）
           const size = range(rng, 0.15, 0.95);
           setState('caught');
-          deps.onEvent({ type: 'fishCaught', fishId: pickFishId(spot), size });
+          deps.onEvent({ type: 'fishCaught', fishId: deps.selectFish?.(spot)?.id ?? pickFishId(spot), size });
         }
       }
     }
@@ -204,6 +209,10 @@ export function createFishing(deps: FishingDeps): FishingHandle {
     deps.onEvent({ type: 'fishEscaped', reason: 'cancel' });
   }
 
+  function reset(): void {
+    setState('idle');
+  }
+
   const handle: FishingHandle = {
     get state() {
       return state;
@@ -212,6 +221,7 @@ export function createFishing(deps: FishingDeps): FishingHandle {
     press,
     update,
     cancel,
+    reset,
     get meter() {
       return { needle, greenLow, greenHigh };
     },
