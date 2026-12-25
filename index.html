@@ -15,33 +15,97 @@
 
     <!-- HUD -->
     <div id="hud" class="hidden">
-      <div id="hud-title">《雾岛邮局》</div>
-      <div id="hud-hint">WASD / 方向键 移动 · 鼠标拖拽 转视角 · E 交互</div>
-      <div id="hud-progress">信件 0/3</div>
-      <div id="hud-objective">去邮局门口的绿邮筒领信</div>
+      <div class="hud-top-left">
+        <div id="hud-title">《雾岛邮局》</div>
+        <div id="hud-hint">WASD / 方向键 移动 · 鼠标拖拽 转视角 · E 交互</div>
+      </div>
+      <div class="hud-top-right">
+        <div class="hud-progress-row">
+          <div id="hud-progress">信件 0/3</div>
+          <button id="btn-mute" type="button" aria-pressed="false">声音开</button>
+        </div>
+        <div id="hud-objective">去邮局门口的绿邮筒领信</div>
+      </div>
       <div id="prompt" class="hidden">按 E 领取信件</div>
       <div id="toast" class="hidden"></div>
     </div>
 
     <!-- 开始界面 -->
     <div id="start-screen">
-      <h1>雾岛邮局</h1>
-      <p class="subtitle">MIST ISLAND POST OFFICE</p>
-      <p class="story">
-        雾快要吞没这座小岛了。<br />
-        在暮色降临之前，把今天的信送出去。
-      </p>
-      <button id="btn-start">开始送信</button>
-      <p class="controls">WASD / 方向键 移动 &nbsp;·&nbsp; 鼠标拖拽 转视角 &nbsp;·&nbsp; E 交互</p>
+      <div class="start-card">
+        <div class="start-stamp" aria-hidden="true">MIST ISLAND · POST</div>
+        <h1>雾岛邮局</h1>
+        <p class="subtitle">MIST ISLAND POST OFFICE</p>
+        <p class="story">
+          雾快要吞没这座小岛了。<br />
+          在暮色降下之前，把今天的信送出去。
+        </p>
+        <button id="btn-start" type="button">开始送信</button>
+        <div class="controls">
+          <span>WASD / 方向键 移动</span>
+          <span>鼠标拖拽 转视角</span>
+          <span>E 交互</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 信件阅读界面 -->
+    <div id="letter-screen" class="overlay hidden" role="dialog" aria-label="信件阅读">
+      <div class="letter-paper">
+        <div class="letter-head">
+          <span id="letter-from">寄信人</span>
+          <button id="btn-letter-close" type="button" class="close-btn" aria-label="关闭">×</button>
+        </div>
+        <h2 id="letter-title"></h2>
+        <div class="letter-divider"></div>
+        <div id="letter-body" class="letter-body"></div>
+        <div id="letter-sign" class="letter-sign"></div>
+        <div class="letter-stamp" aria-hidden="true">雾岛邮局 · 投递</div>
+      </div>
+    </div>
+
+    <!-- 对话气泡 -->
+    <div id="dialogue-screen" class="overlay-bottom hidden" role="dialog" aria-label="对话">
+      <div class="dialogue-card">
+        <div class="dialogue-head">
+          <span id="dialogue-name">岛民</span>
+          <span id="dialogue-index">1 / 1</span>
+        </div>
+        <div id="dialogue-text" class="dialogue-text"></div>
+        <div class="dialogue-foot">点击或按 E 继续</div>
+      </div>
+    </div>
+
+    <!-- 图鉴界面 -->
+    <div id="collection-screen" class="overlay hidden" role="dialog" aria-label="雾岛图鉴">
+      <div class="collection-card">
+        <div class="collection-head">
+          <div>
+            <div class="collection-kicker">MIST ISLAND · ARCHIVE</div>
+            <h2 id="collection-title">雾岛图鉴</h2>
+          </div>
+          <div class="collection-head-right">
+            <span id="collection-progress">已收集 0 / 0</span>
+            <button id="btn-collection-close" type="button" class="close-btn" aria-label="关闭">×</button>
+          </div>
+        </div>
+        <h3 class="collection-section">鱼类</h3>
+        <div id="collection-fish" class="collection-grid"></div>
+        <h3 class="collection-section">漂流瓶</h3>
+        <div id="collection-bottles" class="collection-grid"></div>
+      </div>
     </div>
 
     <!-- 完成提示 -->
     <div id="complete-screen" class="hidden">
-      <h2>3 封信全部送达！</h2>
-      <p>雾，好像淡了一些……</p>
-      <p class="sub">猫邮差今天辛苦了，还可以继续在岛上散步。</p>
+      <div class="complete-card">
+        <h2>3 封信全部送达</h2>
+        <p>雾，好像薄了一些……</p>
+        <p class="sub">猫邮差今天辛苦了，还可以继续在岛上散步。</p>
+      </div>
     </div>
 
+    <script type="module" src="/src/ui/demo.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
